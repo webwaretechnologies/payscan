@@ -8,6 +8,8 @@ rules:
       stripe.Webhook.construct_event(raw_body, sig_header, endpoint_secret) first.
     metadata:
       payscan_id: PS-WH-001
+      title: "Stripe webhook event used without signature verification"
+      fix: "Call stripe.Webhook.construct_event(raw_body, sig_header, endpoint_secret) in Python, or stripe.webhooks.constructEvent(rawBody, sig, secret) in Node, before reading the event. Return 400 if verification fails."
       payscan_severity: critical
       checklist: CL-WH
       provider: stripe
@@ -49,6 +51,8 @@ rules:
       stripe.webhooks.constructEvent(rawBody, sigHeader, endpointSecret) first.
     metadata:
       payscan_id: PS-WH-001
+      title: "Stripe webhook event used without signature verification"
+      fix: "Call stripe.Webhook.construct_event(raw_body, sig_header, endpoint_secret) in Python, or stripe.webhooks.constructEvent(rawBody, sig, secret) in Node, before reading the event. Return 400 if verification fails."
       payscan_severity: critical
       checklist: CL-WH
       provider: stripe

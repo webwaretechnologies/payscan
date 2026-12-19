@@ -9,6 +9,8 @@ rules:
       await request.body() unchanged.
     metadata:
       payscan_id: PS-WH-003
+      title: "Parsed or re-serialized body passed to Stripe signature verification"
+      fix: "Pass the raw request bytes: request.data or await request.body() in Python, express.raw({ type: 'application/json' }) on a route registered before express.json(), or await request.text() in Next.js."
       payscan_severity: high
       checklist: CL-WH
       provider: stripe
@@ -43,6 +45,8 @@ rules:
       await request.text() in Next.js App Router.
     metadata:
       payscan_id: PS-WH-003
+      title: "Parsed or re-serialized body passed to Stripe signature verification"
+      fix: "Pass the raw request bytes: request.data or await request.body() in Python, express.raw({ type: 'application/json' }) on a route registered before express.json(), or await request.text() in Next.js."
       payscan_severity: high
       checklist: CL-WH
       provider: stripe
@@ -69,6 +73,8 @@ rules:
       route before app.use(express.json()), or skip JSON parsing for it.
     metadata:
       payscan_id: PS-WH-003
+      title: "Parsed or re-serialized body passed to Stripe signature verification"
+      fix: "Pass the raw request bytes: request.data or await request.body() in Python, express.raw({ type: 'application/json' }) on a route registered before express.json(), or await request.text() in Next.js."
       payscan_severity: high
       checklist: CL-WH
       provider: stripe

@@ -1,0 +1,91 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "payscan"
+dynamic = ["version"]
+description = "Find security and crypto risks in Stripe and PayPal payment-integration code."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Webware Technologies" }]
+keywords = ["security", "sast", "payments", "stripe", "paypal", "semgrep", "sarif"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+  "semgrep>=1.190,<2",
+  "typer>=0.12",
+  "pathspec>=0.12",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  "ruff>=0.6",
+  "mypy>=1.10",
+  "types-PyYAML",
+  "jsonschema>=4.22",
+]
+
+[project.scripts]
+payscan = "payscan.cli.main:run"
+
+[project.urls]
+Homepage = "https://github.com/webwaretechnologies/payscan"
+
+[tool.hatch.version]
+path = "src/payscan/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/payscan"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["tests/e2e/apps"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/e2e"]
+pythonpath = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["payscan"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["tests/rules", "tests/e2e/apps"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+ignore = ["S603", "UP045", "UP007"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Typer declares CLI options as default values; that's its documented style.
+extend-immutable-calls = ["typer.Argument", "typer.Option"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["payscan", "conftest"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src/payscan"]
