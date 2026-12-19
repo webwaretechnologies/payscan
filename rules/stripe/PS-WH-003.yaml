@@ -1,0 +1,87 @@
+rules:
+  - id: ps-wh-003-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-003: Stripe signature verification receives a parsed or
+      re-serialized body. Stripe signs the exact raw bytes, so this fails and
+      tempts teams to disable verification. Pass request.data / request.body /
+      await request.body() unchanged.
+    metadata:
+      payscan_id: PS-WH-003
+      payscan_severity: high
+      checklist: CL-WH
+      provider: stripe
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      references:
+        - https://docs.stripe.com/webhooks
+    mode: taint
+    pattern-sources:
+      - pattern: json.dumps(...)
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.get_json(...)
+              - pattern: $REQ.json
+              - pattern: await $REQ.json()
+              - pattern: $REQ.POST
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: stripe.Webhook.construct_event($PAYLOAD, ...)
+              - pattern: stripe.WebhookSignature.verify_header($PAYLOAD, ...)
+          - focus-metavariable: $PAYLOAD
+  - id: ps-wh-003-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-003: Stripe signature verification receives a parsed or
+      re-serialized body. Stripe signs the exact raw bytes. Use
+      express.raw({ type: 'application/json' }) on this route, or
+      await request.text() in Next.js App Router.
+    metadata:
+      payscan_id: PS-WH-003
+      payscan_severity: high
+      checklist: CL-WH
+      provider: stripe
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      references:
+        - https://docs.stripe.com/webhooks
+    mode: taint
+    pattern-sources:
+      - pattern: JSON.stringify(...)
+      - pattern: await $REQ.json()
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $STRIPE.webhooks.constructEvent($PAYLOAD, ...)
+              - pattern: $STRIPE.webhooks.constructEventAsync($PAYLOAD, ...)
+          - focus-metavariable: $PAYLOAD
+  - id: ps-wh-003-express-json-before-webhook
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-003: express.json() is registered app-wide before this Stripe
+      webhook route, so req.body is already parsed when constructEvent() runs
+      (a route-level express.raw() will not undo it). Register the webhook
+      route before app.use(express.json()), or skip JSON parsing for it.
+    metadata:
+      payscan_id: PS-WH-003
+      payscan_severity: high
+      checklist: CL-WH
+      provider: stripe
+      references:
+        - https://docs.stripe.com/webhooks
+    patterns:
+      - pattern-inside: |
+          $APP.use(express.json(...));
+          ...
+      - pattern: $APP.post($PATH, ..., $HANDLER)
+      - metavariable-pattern:
+          metavariable: $HANDLER
+          patterns:
+            - pattern-either:
+                - pattern: $STRIPE.webhooks.constructEvent($REQ.body, ...)
+                - pattern: $STRIPE.webhooks.constructEventAsync($REQ.body, ...)

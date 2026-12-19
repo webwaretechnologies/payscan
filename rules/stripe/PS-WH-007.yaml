@@ -1,0 +1,110 @@
+rules:
+  - id: ps-wh-007-python
+    languages: [python]
+    severity: WARNING
+    message: >-
+      PS-WH-007: This Stripe webhook handler never reads the event ID, so it
+      probably doesn't skip duplicate deliveries. Stripe can send the same
+      event more than once. Record processed event IDs (unique constraint) in
+      the same transaction as the side effect, and skip repeats.
+    metadata:
+      payscan_id: PS-WH-007
+      payscan_severity: high
+      checklist: CL-WH
+      provider: stripe
+      confidence: LOW
+      cwe: "CWE-837: Improper Enforcement of a Single, Unique Action"
+      references:
+        - https://docs.stripe.com/webhooks
+    patterns:
+      - pattern-inside: |
+          def $FUNC(...):
+            ...
+      - pattern-either:
+          - pattern: $E = stripe.Webhook.construct_event(...)
+      - pattern-not-inside: |
+          def $FUNC(...):
+            ...
+            <... $E["id"] ...>
+            ...
+      - pattern-not-inside: |
+          def $FUNC(...):
+            ...
+            <... $E.id ...>
+            ...
+      - pattern-not-inside: |
+          def $FUNC(...):
+            ...
+            <... $E.get("id") ...>
+            ...
+      - pattern-not-inside: |
+          def $FUNC(...):
+            ...
+            $HANDLER($E, ...)
+            ...
+  - id: ps-wh-007-js
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      PS-WH-007: This Stripe webhook handler never reads event.id, so it
+      probably doesn't skip duplicate deliveries. Stripe can send the same
+      event more than once. Record processed event IDs (unique constraint) in
+      the same transaction as the side effect, and skip repeats.
+    metadata:
+      payscan_id: PS-WH-007
+      payscan_severity: high
+      checklist: CL-WH
+      provider: stripe
+      confidence: LOW
+      cwe: "CWE-837: Improper Enforcement of a Single, Unique Action"
+      references:
+        - https://docs.stripe.com/webhooks
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              function $FUNC(...) { ... }
+          - pattern-inside: |
+              async function $FUNC(...) { ... }
+          - pattern-inside: |
+              ($REQ, $RES) => { ... }
+          - pattern-inside: |
+              async ($REQ, $RES) => { ... }
+      - pattern-either:
+          - pattern: $E = $STRIPE.webhooks.constructEvent(...)
+          - pattern: $E = await $STRIPE.webhooks.constructEventAsync(...)
+      - pattern-not-inside: |
+          function $F(...) {
+            ...
+            <... $E.id ...>;
+            ...
+          }
+      - pattern-not-inside: |
+          async function $F(...) {
+            ...
+            <... $E.id ...>;
+            ...
+          }
+      - pattern-not-inside: |
+          ($A, $B) => {
+            ...
+            <... $E.id ...>;
+            ...
+          }
+      - pattern-not-inside: |
+          async ($A, $B) => {
+            ...
+            <... $E.id ...>;
+            ...
+          }
+      - pattern-not-inside: |
+          ($A, $B) => {
+            ...
+            $HANDLER($E, ...);
+            ...
+          }
+      - pattern-not-inside: |
+          async ($A, $B) => {
+            ...
+            await $HANDLER($E, ...);
+            ...
+          }

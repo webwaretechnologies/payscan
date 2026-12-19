@@ -1,0 +1,130 @@
+rules:
+  - id: ps-wh-005-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-005: This handler acts on a PayPal webhook event_type without
+      verifying the signature. Anyone can POST a fake event. Self-verify
+      (transmissionId|timeStamp|webhookId|crc32 checked against
+      paypal-transmission-sig) or call /v1/notifications/verify-webhook-signature
+      and require verification_status == "SUCCESS".
+    metadata:
+      payscan_id: PS-WH-005
+      payscan_severity: critical
+      checklist: CL-WH
+      provider: paypal
+      confidence: MEDIUM
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      references:
+        - https://developer.paypal.com/api/rest/webhooks/rest/
+    match:
+      all:
+        - inside: |
+            def $FUNC(...):
+              ...
+        - any:
+            - $E["event_type"] == "$T"
+            - $E.get("event_type") == "$T"
+            - $E.event_type == "$T"
+        - not:
+            inside:
+              all:
+                - |
+                  def $FUNC(...):
+                    ...
+                    <... $VERIFY(...) ...>
+                    ...
+              where:
+                - metavariable: $VERIFY
+                  regex: '(?i)(^|\.)[\w$]*verif[\w$]*$'
+        - not:
+            inside: |
+              def $FUNC(...):
+                ...
+                <... "=~/verify-webhook-signature/" ...>
+                ...
+      where:
+        - metavariable: $T
+          regex: ^[A-Z]+(\.[A-Z_]+)+$
+  - id: ps-wh-005-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-005: This handler acts on a PayPal webhook event_type without
+      verifying the signature. Anyone can POST a fake event. Self-verify
+      (transmissionId|timeStamp|webhookId|crc32 checked against
+      paypal-transmission-sig) or call /v1/notifications/verify-webhook-signature
+      and require verification_status === "SUCCESS".
+    metadata:
+      payscan_id: PS-WH-005
+      payscan_severity: critical
+      checklist: CL-WH
+      provider: paypal
+      confidence: MEDIUM
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      references:
+        - https://developer.paypal.com/api/rest/webhooks/rest/
+    match:
+      all:
+        - any:
+            - inside: |
+                function $FUNC(...) { ... }
+            - inside: |
+                async function $FUNC(...) { ... }
+            - inside: |
+                ($REQ, $RES) => { ... }
+            - inside: |
+                async ($REQ, $RES) => { ... }
+        - any:
+            - $E.event_type === "$T"
+            - $E.event_type == "$T"
+            - 'switch ($E.event_type) { case "$T": ... }'
+        - not:
+            inside:
+              all:
+                - any:
+                    - |
+                      function $F(...) {
+                        ...
+                        <... $VERIFY(...) ...>;
+                        ...
+                      }
+                    - |
+                      async function $F(...) {
+                        ...
+                        <... $VERIFY(...) ...>;
+                        ...
+                      }
+                    - |
+                      ($A, $B) => {
+                        ...
+                        <... $VERIFY(...) ...>;
+                        ...
+                      }
+                    - |
+                      async ($A, $B) => {
+                        ...
+                        <... $VERIFY(...) ...>;
+                        ...
+                      }
+              where:
+                - metavariable: $VERIFY
+                  regex: '(?i)(^|\.)[\w$]*verif[\w$]*$'
+        - not:
+            inside:
+              any:
+                - |
+                  async ($A, $B) => {
+                    ...
+                    <... "=~/verify-webhook-signature/" ...>;
+                    ...
+                  }
+                - |
+                  async function $F(...) {
+                    ...
+                    <... "=~/verify-webhook-signature/" ...>;
+                    ...
+                  }
+      where:
+        - metavariable: $T
+          regex: ^[A-Z]+(\.[A-Z_]+)+$

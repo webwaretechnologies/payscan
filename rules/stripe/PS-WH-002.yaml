@@ -1,0 +1,89 @@
+rules:
+  - id: ps-wh-002-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-002: Webhook signature is compared with a normal equality check,
+      which can leak timing information. Use hmac.compare_digest(), or better,
+      stripe.Webhook.construct_event(). Also never accept the 'v0' scheme.
+    metadata:
+      payscan_id: PS-WH-002
+      payscan_severity: high
+      checklist: CL-WH
+      provider: stripe
+      cwe: "CWE-208: Observable Timing Discrepancy"
+      references:
+        - https://docs.stripe.com/webhooks
+    pattern-either:
+      - pattern: hmac.new(...).hexdigest() == $X
+      - pattern: $X == hmac.new(...).hexdigest()
+      - pattern: hmac.new(...).hexdigest() != $X
+      - pattern: $X != hmac.new(...).hexdigest()
+      - pattern: hmac.new(...).digest() == $X
+      - pattern: $X == hmac.new(...).digest()
+      - patterns:
+          - pattern-either:
+              - pattern: $SIG == $OTHER
+              - pattern: $OTHER == $SIG
+              - pattern: $SIG != $OTHER
+              - pattern: $OTHER != $SIG
+              - pattern: $SIG in $OTHER
+          - metavariable-regex:
+              metavariable: $SIG
+              regex: (?i)^(expected_?sig(nature)?|computed_?sig(nature)?|sig(nature)?|v1(_sig(nature)?)?|received_?sig(nature)?|digest|mac|hmac_?(digest|sig)?)s?$
+          - pattern-not: $SIG == None
+          - pattern-not: $SIG != None
+          - pattern-not: $SIG is None
+          - pattern-not: $X == "$LITERAL"
+          - pattern-not: $X != "$LITERAL"
+          - pattern-not: $X in ("$L1", ...)
+      - pattern: $D["v0"]
+      - pattern: $D.get("v0", ...)
+      - pattern: $K == "v0"
+  - id: ps-wh-002-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-002: Webhook signature is compared with == / ===, which can leak
+      timing information. Use crypto.timingSafeEqual() on equal-length Buffers,
+      or better, stripe.webhooks.constructEvent(). Never accept the 'v0' scheme.
+    metadata:
+      payscan_id: PS-WH-002
+      payscan_severity: high
+      checklist: CL-WH
+      provider: stripe
+      cwe: "CWE-208: Observable Timing Discrepancy"
+      references:
+        - https://docs.stripe.com/webhooks
+    pattern-either:
+      - pattern: $CRYPTO.createHmac(...).update(...).digest(...) === $X
+      - pattern: $X === $CRYPTO.createHmac(...).update(...).digest(...)
+      - pattern: $CRYPTO.createHmac(...).update(...).digest(...) == $X
+      - pattern: $X == $CRYPTO.createHmac(...).update(...).digest(...)
+      - pattern: $CRYPTO.createHmac(...).update(...).digest(...) !== $X
+      - pattern: $X !== $CRYPTO.createHmac(...).update(...).digest(...)
+      - patterns:
+          - pattern-either:
+              - pattern: $SIG === $OTHER
+              - pattern: $OTHER === $SIG
+              - pattern: $SIG == $OTHER
+              - pattern: $OTHER == $SIG
+              - pattern: $SIG !== $OTHER
+              - pattern: $OTHER !== $SIG
+              - pattern: $ARR.includes($SIG)
+          - metavariable-regex:
+              metavariable: $SIG
+              regex: (?i)^(expected_?sig(nature)?|computed_?sig(nature)?|sig(nature)?|v1(_?sig(nature)?)?|received_?sig(nature)?|digest|mac|hmac_?(digest|sig)?)s?$
+          - pattern-not: $SIG === undefined
+          - pattern-not: $SIG === null
+          - pattern-not: $SIG == null
+          - pattern-not: $SIG === ""
+          - pattern-not: $SIG !== null
+          - pattern-not: $SIG !== undefined
+          - pattern-not: $X === "$LITERAL"
+          - pattern-not: $X == "$LITERAL"
+          - pattern-not: $X !== "$LITERAL"
+      - pattern: $D["v0"]
+      - pattern: $D.v0
+      - pattern: $K === "v0"
+      - pattern: $K == "v0"

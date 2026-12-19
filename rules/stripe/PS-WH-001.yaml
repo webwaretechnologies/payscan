@@ -1,0 +1,81 @@
+rules:
+  - id: ps-wh-001-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-001: Stripe event from the request body is used without signature
+      verification. Anyone can POST a fake event to this endpoint. Verify with
+      stripe.Webhook.construct_event(raw_body, sig_header, endpoint_secret) first.
+    metadata:
+      payscan_id: PS-WH-001
+      payscan_severity: critical
+      checklist: CL-WH
+      provider: stripe
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      references:
+        - https://docs.stripe.com/webhooks
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.get_json(...)
+              - pattern: $REQ.json
+              - pattern: await $REQ.json()
+              - pattern: json.loads($REQ.$ATTR)
+              - pattern: json.loads($REQ.$ATTR.decode(...))
+              - pattern: json.loads(await $REQ.body())
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+    pattern-sanitizers:
+      - pattern: stripe.Webhook.construct_event(...)
+      - pattern: stripe.WebhookSignature.verify_header(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $E["type"] == "$T"
+              - pattern: $E.type == "$T"
+              - pattern: $E.get("type") == "$T"
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(payment_intent|checkout\.session|charge|invoice|customer\.subscription|customer|payout|refund|setup_intent|account)\.[a-z_.]+$
+          - focus-metavariable: $E
+  - id: ps-wh-001-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-001: Stripe event from the request body is used without signature
+      verification. Anyone can POST a fake event to this endpoint. Verify with
+      stripe.webhooks.constructEvent(rawBody, sigHeader, endpointSecret) first.
+    metadata:
+      payscan_id: PS-WH-001
+      payscan_severity: critical
+      checklist: CL-WH
+      provider: stripe
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      references:
+        - https://docs.stripe.com/webhooks
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.body
+              - pattern: await $REQ.json()
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+      - pattern: JSON.parse(...)
+    pattern-sanitizers:
+      - pattern: $STRIPE.webhooks.constructEvent(...)
+      - pattern: await $STRIPE.webhooks.constructEventAsync(...)
+      - pattern: $STRIPE.webhooks.constructEventAsync(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $E.type === "$T"
+              - pattern: $E.type == "$T"
+              - pattern: 'switch ($E.type) { case "$T": ... }'
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(payment_intent|checkout\.session|charge|invoice|customer\.subscription|customer|payout|refund|setup_intent|account)\.[a-z_.]+$
+          - focus-metavariable: $E

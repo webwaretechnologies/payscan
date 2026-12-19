@@ -1,0 +1,119 @@
+rules:
+  - id: ps-wh-014-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-014: The PayPal certificate is downloaded from the
+      paypal-cert-url request header without an exact hostname allowlist.
+      An attacker can point it at their own certificate and sign fake events,
+      and it is an SSRF risk. Allow only https:// URLs on exact PayPal
+      hostnames, validate the certificate chain, and cache by URL.
+    metadata:
+      payscan_id: PS-WH-014
+      payscan_severity: critical
+      checklist: CL-WH
+      provider: paypal
+      payscan_recommendation: true
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF); CWE-295: Improper Certificate Validation"
+      references:
+        - https://developer.paypal.com/api/rest/webhooks/rest/
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $H["$K"]
+              - pattern: $H.get("$K", ...)
+          - metavariable-regex:
+              metavariable: $K
+              regex: (?i)^paypal-cert-url$
+    pattern-sanitizers:
+      - patterns:
+          - pattern: $FN(...)
+          - metavariable-regex:
+              metavariable: $FN
+              regex: '(?i)(^|\.)[\w$]*(allow|valid|trust|safe)[\w$]*$'
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: $FN($X, ...)
+          - metavariable-regex:
+              metavariable: $FN
+              regex: '(?i)(^|\.)[\w$]*(allow|valid|trust|safe)[\w$]*$'
+          - focus-metavariable: $X
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: urlparse($X).hostname in $ALLOWED
+              - pattern: urlparse($X).hostname not in $ALLOWED
+              - pattern: urllib.parse.urlparse($X).hostname in $ALLOWED
+              - pattern: urllib.parse.urlparse($X).hostname not in $ALLOWED
+          - focus-metavariable: $X
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: requests.get($URL, ...)
+              - pattern: requests.request($M, $URL, ...)
+              - pattern: httpx.get($URL, ...)
+              - pattern: urllib.request.urlopen($URL, ...)
+              - pattern: urlopen($URL, ...)
+          - focus-metavariable: $URL
+  - id: ps-wh-014-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-014: The PayPal certificate is downloaded from the
+      paypal-cert-url request header without an exact hostname allowlist.
+      An attacker can point it at their own certificate and sign fake events,
+      and it is an SSRF risk. Allow only https:// URLs on exact PayPal
+      hostnames, validate the certificate chain, and cache by URL.
+    metadata:
+      payscan_id: PS-WH-014
+      payscan_severity: critical
+      checklist: CL-WH
+      provider: paypal
+      payscan_recommendation: true
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF); CWE-295: Improper Certificate Validation"
+      references:
+        - https://developer.paypal.com/api/rest/webhooks/rest/
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $H["$K"]
+              - pattern: $H.get("$K")
+              - pattern: $REQ.header("$K")
+          - metavariable-regex:
+              metavariable: $K
+              regex: (?i)^paypal-cert-url$
+    pattern-sanitizers:
+      - patterns:
+          - pattern: $FN(...)
+          - metavariable-regex:
+              metavariable: $FN
+              regex: '(?i)(^|\.)[\w$]*(allow|valid|trust|safe)[\w$]*$'
+      - by-side-effect: true
+        patterns:
+          - pattern: $FN($X, ...)
+          - metavariable-regex:
+              metavariable: $FN
+              regex: '(?i)(^|\.)[\w$]*(allow|valid|trust|safe)[\w$]*$'
+          - focus-metavariable: $X
+      - by-side-effect: true
+        patterns:
+          - pattern-inside: $SET.has(...)
+          - pattern: $X
+          - pattern-inside: new URL($X)
+      - by-side-effect: true
+        patterns:
+          - pattern-inside: $ARR.includes(...)
+          - pattern: $X
+          - pattern-inside: new URL($X)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fetch($URL, ...)
+              - pattern: axios.get($URL, ...)
+              - pattern: axios($URL, ...)
+              - pattern: https.get($URL, ...)
+              - pattern: got($URL, ...)
+          - focus-metavariable: $URL

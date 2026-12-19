@@ -1,0 +1,47 @@
+rules:
+  - id: ps-wh-004-python
+    languages: [python]
+    severity: WARNING
+    message: >-
+      PS-WH-004: Stripe webhook timestamp tolerance is set to $T seconds.
+      A value of 0 or less disables the replay check, and very large values
+      let captured requests be replayed. Use the library default (300 s).
+    metadata:
+      payscan_id: PS-WH-004
+      payscan_severity: medium
+      checklist: CL-WH
+      provider: stripe
+      cwe: "CWE-294: Authentication Bypass by Capture-replay"
+      references:
+        - https://docs.stripe.com/webhooks
+    patterns:
+      - pattern-either:
+          - pattern: stripe.Webhook.construct_event($P, $S, $K, tolerance=$T, ...)
+          - pattern: stripe.Webhook.construct_event($P, $S, $K, $T, ...)
+          - pattern: stripe.WebhookSignature.verify_header($P, $S, $K, tolerance=$T, ...)
+          - pattern: stripe.WebhookSignature.verify_header($P, $S, $K, $T, ...)
+      - metavariable-comparison:
+          metavariable: $T
+          comparison: $T <= 0 or $T > 900
+  - id: ps-wh-004-js
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      PS-WH-004: Stripe webhook timestamp tolerance is set to $T seconds.
+      A value of 0 or less disables the replay check, and very large values
+      let captured requests be replayed. Use the library default (300 s).
+    metadata:
+      payscan_id: PS-WH-004
+      payscan_severity: medium
+      checklist: CL-WH
+      provider: stripe
+      cwe: "CWE-294: Authentication Bypass by Capture-replay"
+      references:
+        - https://docs.stripe.com/webhooks
+    patterns:
+      - pattern-either:
+          - pattern: $STRIPE.webhooks.constructEvent($P, $S, $K, $T, ...)
+          - pattern: $STRIPE.webhooks.constructEventAsync($P, $S, $K, $T, ...)
+      - metavariable-comparison:
+          metavariable: $T
+          comparison: $T <= 0 or $T > 900

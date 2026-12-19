@@ -1,0 +1,62 @@
+rules:
+  - id: ps-wh-013-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-013: The CRC32 used for PayPal webhook verification is computed on
+      a parsed or re-serialized body. PayPal requires the CRC32 of the original
+      raw body; re-serializing changes the bytes and breaks verification.
+      Use request.get_data() / request.body / await request.body().
+    metadata:
+      payscan_id: PS-WH-013
+      payscan_severity: high
+      checklist: CL-WH
+      provider: paypal
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      references:
+        - https://developer.paypal.com/api/rest/webhooks/rest/
+    mode: taint
+    pattern-sources:
+      - pattern: json.dumps(...)
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.get_json(...)
+              - pattern: $REQ.json
+              - pattern: await $REQ.json()
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: zlib.crc32($X, ...)
+              - pattern: binascii.crc32($X, ...)
+          - focus-metavariable: $X
+  - id: ps-wh-013-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-013: The CRC32 used for PayPal webhook verification is computed on
+      a parsed or re-serialized body. PayPal requires the CRC32 of the original
+      raw body. Capture it with express.raw() or await request.text().
+    metadata:
+      payscan_id: PS-WH-013
+      payscan_severity: high
+      checklist: CL-WH
+      provider: paypal
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      references:
+        - https://developer.paypal.com/api/rest/webhooks/rest/
+    mode: taint
+    pattern-sources:
+      - pattern: JSON.stringify(...)
+      - pattern: await $REQ.json()
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: crc32($X, ...)
+              - pattern: $LIB.crc32($X, ...)
+              - pattern: CRC32.str($X, ...)
+              - pattern: CRC32.buf($X, ...)
+              - pattern: CRC32.bstr($X, ...)
+          - focus-metavariable: $X
