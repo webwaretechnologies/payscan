@@ -1,0 +1,73 @@
+# PS-WH-023: Adyen `success` checked by truthiness ("false" is a non-empty string)
+rules:
+  - id: ps-wh-023-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-023: Adyen sends `success` as the string "true" or "false". A truthiness
+      or boolean check treats "false" as success, so refused payments look paid.
+      Compare with == "true".
+    metadata: &meta
+      payscan_id: PS-WH-023
+      title: "Adyen success field checked as a boolean instead of the string \"true\""
+      fix: "Compare the field to the string: item[\"success\"] == \"true\" (Python) or item.success === \"true\" (JS)."
+      payscan_severity: high
+      checklist: CL-WH
+      provider: adyen
+      confidence: MEDIUM
+      cwe: "CWE-697: Incorrect Comparison"
+      references:
+        - https://docs.adyen.com/online-payments/refund
+        - https://docs.adyen.com/development-resources/webhooks/webhook-types
+    patterns:
+      - pattern-inside: |
+          def $FUNC(...):
+            $...BODY
+      - metavariable-regex:
+          metavariable: $...BODY
+          regex: '[\s\S]*eventCode'
+      - pattern-either:
+          - pattern: |
+              if $I["success"]:
+                ...
+          - pattern: |
+              if $I.get("success"):
+                ...
+          - pattern: $I["success"] is True
+          - pattern: $I["success"] == True
+          - pattern: $I.get("success") is True
+          - pattern: $I.get("success") == True
+          - pattern: bool($I["success"])
+          - pattern: not $I["success"]
+          - pattern: $I["success"] and $Y
+          - pattern: $Y and $I["success"]
+          - pattern: $I.get("success") and $Y
+          - pattern: $Y and $I.get("success")
+  - id: ps-wh-023-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-023: Adyen sends `success` as the string "true" or "false". A truthiness
+      or boolean check treats "false" as success, so refused payments look paid.
+      Compare with === "true".
+    metadata: *meta
+    patterns:
+      - pattern-either:
+          - pattern-inside: "function $FUNC(...) { $...BODY }"
+          - pattern-inside: "async function $FUNC(...) { $...BODY }"
+          - pattern-inside: "($REQ, $RES) => { $...BODY }"
+          - pattern-inside: "async ($REQ, $RES) => { $...BODY }"
+          - pattern-inside: "async ($REQ) => { $...BODY }"
+      - metavariable-regex:
+          metavariable: $...BODY
+          regex: '[\s\S]*eventCode'
+      - pattern-either:
+          - pattern: if ($I.success) $S
+          - pattern: $I.success === true
+          - pattern: $I.success == true
+          - pattern: $I.success === false
+          - pattern: "!$I.success"
+          - pattern: $I.success && $Y
+          - pattern: $Y && $I.success
+          - pattern: Boolean($I.success)
+          - pattern: "$I.success ? $A : $B"

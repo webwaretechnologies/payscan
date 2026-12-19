@@ -20,6 +20,10 @@ EXPECTED = {
     ("PS-WH-007", "app.py"),
     ("PS-WH-014", "app.py"),
     ("PS-WH-003", "server.js"),
+    ("PS-WH-022", "processors.py"),
+    ("PS-WH-023", "processors.py"),
+    ("PS-WH-027", "processors.py"),
+    ("PS-WH-030", "processors.py"),
 }
 
 runner = CliRunner()
@@ -44,7 +48,7 @@ def test_finds_expected_rules(vuln_json):
 def test_ignored_paths_not_scanned(vuln_json):
     files = {f["file"] for f in vuln_json["findings"]}
     assert not any(p.startswith(("node_modules/", "legacy/")) for p in files)
-    assert vuln_json["scan"]["files_scanned"] == 2
+    assert vuln_json["scan"]["files_scanned"] == 3
 
 
 def test_fail_on_none_and_threshold():
@@ -77,7 +81,7 @@ def test_writes_all_reports(tmp_path, sarif_schema):
     assert names == ["payscan-report.json", "payscan-report.md", "payscan-report.sarif"]
     jsonschema.validate(json.loads((tmp_path / "payscan-report.sarif").read_text()), sarif_schema)
     assert "# PayScan report" in (tmp_path / "payscan-report.md").read_text()
-    assert "6 findings" in result.stderr
+    assert f"{len(EXPECTED)} findings" in result.stderr
 
 
 def test_clean_app_passes():

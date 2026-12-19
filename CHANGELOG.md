@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Webhook rules PS-WH-019 to PS-WH-031 for Square, Shopify, Adyen, Airwallex, Helcim, Authorize.Net, Wise, and Braintree, plus two shared rules (timestamp never checked; re-serialized body passed to a signature check). Each rule has Python and JS/TS fixtures.
+- Checklist CL-WH v0.2.0, `checklists/webhooks-more-processors.md`, with MANUAL-WH-032 to 044.
 - Webhook rules PS-WH-001, 002, 003, 004, 005, 007, 013, 014 for Python and JS/TS, with fixtures, plus the merchant audit checklist CL-WH v0.1.0 and the rule backlog.
 - `payscan scan` command with `--format`, `--output-dir`, `--fail-on`, `--min-severity`, `--exclude`, `--rules`, and `--no-ignore-files`. Also `payscan rules` and `payscan version`.
 - JSON (schema 1.0), SARIF 2.1.0, and Markdown reports.

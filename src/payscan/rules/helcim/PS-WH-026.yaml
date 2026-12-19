@@ -1,0 +1,78 @@
+# PS-WH-026: Helcim webhook event used without signature verification
+# Generated from a shared template; edit freely, but keep the -python/-js pair in sync.
+rules:
+- id: ps-wh-026-python
+  languages:
+  - python
+  severity: ERROR
+  message: 'PS-WH-026: This handler acts on a Helcim webhook type without verifying webhook-signature.
+    Anyone can POST a fake cardTransaction. Sign webhook-id + ''.'' + webhook-timestamp + ''.'' + raw
+    body with HMAC-SHA256 using the base64-decoded verifier token, and compare against each v1 signature
+    in constant time.'
+  metadata: &id001
+    payscan_id: PS-WH-026
+    title: Helcim webhook event used without signature verification
+    fix: Verify webhook-signature (HMAC-SHA256 of id.timestamp.raw_body with the base64-decoded verifier
+      token, constant-time compare against each v1 value) and then fetch the transaction by ID from the
+      Helcim API.
+    payscan_severity: critical
+    checklist: CL-WH
+    provider: helcim
+    confidence: MEDIUM
+    cwe: 'CWE-345: Insufficient Verification of Data Authenticity'
+    references:
+    - https://devdocs.helcim.com/docs/webhooks
+  patterns:
+  - pattern-inside: "def $FUNC(...):\n  $...BODY\n"
+  - pattern-either:
+    - pattern: $E["type"] == "=~/^(cardTransaction|terminalCancel)$/"
+    - pattern: $E.get("type") == "=~/^(cardTransaction|terminalCancel)$/"
+    - pattern: $E.type == "=~/^(cardTransaction|terminalCancel)$/"
+    - pattern: $E.get("type") in ("=~/^(cardTransaction|terminalCancel)$/", ...)
+    - pattern: $E["type"] in ("=~/^(cardTransaction|terminalCancel)$/", ...)
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)\w*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC(...)\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+- id: ps-wh-026-js
+  languages:
+  - javascript
+  - typescript
+  severity: ERROR
+  message: 'PS-WH-026: This handler acts on a Helcim webhook type without verifying webhook-signature.
+    Anyone can POST a fake cardTransaction. Sign webhook-id + ''.'' + webhook-timestamp + ''.'' + raw
+    body with HMAC-SHA256 using the base64-decoded verifier token, and compare against each v1 signature
+    in constant time.'
+  metadata: *id001
+  patterns:
+  - pattern-either:
+    - pattern-inside: function $FUNC(...) { $...BODY }
+    - pattern-inside: async function $FUNC(...) { $...BODY }
+    - pattern-inside: ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ) => { $...BODY }
+  - pattern-either:
+    - pattern: $E.type === "=~/^(cardTransaction|terminalCancel)$/"
+    - pattern: $E.type == "=~/^(cardTransaction|terminalCancel)$/"
+    - pattern: $E["type"] === "=~/^(cardTransaction|terminalCancel)$/"
+    - pattern: 'switch ($E.type) { case "=~/^(cardTransaction|terminalCancel)$/": ... }'
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w$.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)[\w$]*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: $APP.$METHOD(..., $MW, ..., $HANDLER)
+      - metavariable-regex:
+          metavariable: $MW
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)

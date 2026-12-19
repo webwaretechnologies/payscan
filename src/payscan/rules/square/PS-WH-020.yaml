@@ -1,0 +1,32 @@
+# PS-WH-020: Legacy Square x-square-signature (HMAC-SHA1) header used
+rules:
+  - id: ps-wh-020-python
+    languages: [python]
+    severity: WARNING
+    message: >-
+      PS-WH-020: This code reads the legacy x-square-signature header, an HMAC-SHA1
+      signature that Square's current docs no longer describe. Verify
+      x-square-hmacsha256-signature (HMAC-SHA256) instead.
+    metadata: &meta
+      payscan_id: PS-WH-020
+      title: "Legacy Square x-square-signature (HMAC-SHA1) header used"
+      fix: "Verify x-square-hmacsha256-signature with the Square SDK helper (HMAC-SHA256 over the notification URL plus raw body) and stop reading x-square-signature."
+      payscan_severity: medium
+      checklist: CL-WH
+      provider: square
+      confidence: HIGH
+      payscan_recommendation: true
+      cwe: "CWE-328: Use of Weak Hash"
+      references:
+        - https://developer.squareup.com/docs/webhooks/step3validate
+        - https://developer.squareup.com/forums/t/square-production-webhooks-returning-401-signature-mismatch/28223/3
+    pattern: '"=~/(?i)^x-square-signature$/"'
+  - id: ps-wh-020-js
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      PS-WH-020: This code reads the legacy x-square-signature header, an HMAC-SHA1
+      signature that Square's current docs no longer describe. Verify
+      x-square-hmacsha256-signature (HMAC-SHA256) instead.
+    metadata: *meta
+    pattern: '"=~/(?i)^x-square-signature$/"'

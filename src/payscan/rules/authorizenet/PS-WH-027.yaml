@@ -1,0 +1,80 @@
+# PS-WH-027: Authorize.Net webhook used without signature verification
+# Generated from a shared template; edit freely, but keep the -python/-js pair in sync.
+rules:
+- id: ps-wh-027-python
+  languages:
+  - python
+  severity: ERROR
+  message: 'PS-WH-027: This handler acts on an Authorize.Net eventType without verifying X-ANET-Signature.
+    Anyone can POST a fake net.authorize.payment.authcapture.created. Compute HMAC-SHA512 of the raw body
+    with your Signature Key and compare it, case-insensitively and in constant time, with the hex after
+    ''sha512=''.'
+  metadata: &id001
+    payscan_id: PS-WH-027
+    title: Authorize.Net webhook used without signature verification
+    fix: Verify X-ANET-Signature (HMAC-SHA512 of the raw body keyed with the Signature Key; compare the
+      hex after sha512= case-insensitively in constant time) and reject mismatches before reading the
+      event.
+    payscan_severity: critical
+    checklist: CL-WH
+    provider: authorizenet
+    confidence: MEDIUM
+    cwe: 'CWE-345: Insufficient Verification of Data Authenticity'
+    references:
+    - https://developer.authorize.net/api/reference/features/webhooks.html
+  patterns:
+  - pattern-inside: "def $FUNC(...):\n  $...BODY\n"
+  - pattern-either:
+    - pattern: $E["eventType"] == "=~/^net\.authorize\./"
+    - pattern: $E.get("eventType") == "=~/^net\.authorize\./"
+    - pattern: $E.eventType == "=~/^net\.authorize\./"
+    - pattern: $E.get("eventType") in ("=~/^net\.authorize\./", ...)
+    - pattern: $E["eventType"] in ("=~/^net\.authorize\./", ...)
+    - pattern: $E["eventType"].startswith("=~/^net\.authorize/")
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)\w*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC(...)\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+- id: ps-wh-027-js
+  languages:
+  - javascript
+  - typescript
+  severity: ERROR
+  message: 'PS-WH-027: This handler acts on an Authorize.Net eventType without verifying X-ANET-Signature.
+    Anyone can POST a fake net.authorize.payment.authcapture.created. Compute HMAC-SHA512 of the raw body
+    with your Signature Key and compare it, case-insensitively and in constant time, with the hex after
+    ''sha512=''.'
+  metadata: *id001
+  patterns:
+  - pattern-either:
+    - pattern-inside: function $FUNC(...) { $...BODY }
+    - pattern-inside: async function $FUNC(...) { $...BODY }
+    - pattern-inside: ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ) => { $...BODY }
+  - pattern-either:
+    - pattern: $E.eventType === "=~/^net\.authorize\./"
+    - pattern: $E.eventType == "=~/^net\.authorize\./"
+    - pattern: $E["eventType"] === "=~/^net\.authorize\./"
+    - pattern: 'switch ($E.eventType) { case "=~/^net\.authorize\./": ... }'
+    - pattern: $E.eventType.startsWith("=~/^net\.authorize/")
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w$.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)[\w$]*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: $APP.$METHOD(..., $MW, ..., $HANDLER)
+      - metavariable-regex:
+          metavariable: $MW
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)

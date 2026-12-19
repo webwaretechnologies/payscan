@@ -1,0 +1,80 @@
+# PS-WH-019: Square webhook event used without signature verification
+# Generated from a shared template; edit freely, but keep the -python/-js pair in sync.
+rules:
+- id: ps-wh-019-python
+  languages:
+  - python
+  severity: ERROR
+  message: 'PS-WH-019: This handler acts on a Square event type without verifying the x-square-hmacsha256-signature
+    header. Anyone can POST a fake payment.updated or order.updated event. Verify with the SDK helper
+    (WebhooksHelper.verifySignature in Node, verify_signature in Python) using the raw body, the subscription''s
+    signature key and its exact notification URL.'
+  metadata: &id001
+    payscan_id: PS-WH-019
+    title: Square webhook event used without signature verification
+    fix: Call the Square SDK webhook helper with the raw body, x-square-hmacsha256-signature, the subscription's
+      signature key and its notification URL, and return 403 if it fails, before reading the event.
+    payscan_severity: critical
+    checklist: CL-WH
+    provider: square
+    confidence: MEDIUM
+    cwe: 'CWE-345: Insufficient Verification of Data Authenticity'
+    references:
+    - https://developer.squareup.com/docs/webhooks/step3validate
+  patterns:
+  - pattern-inside: "def $FUNC(...):\n  $...BODY\n"
+  - pattern-either:
+    - pattern: $E["type"] == "=~/^(payment\.(created|updated)|order\.(created|updated|fulfillment\.updated)|invoice\.(payment_made|scheduled_charge_failed|canceled|refunded)|dispute\.(created|state\.changed|state\.updated)|terminal\.checkout\.(created|updated)|gift_card\.activity\.created|payout\.(sent|failed|paid))$/"
+    - pattern: $E.get("type") == "=~/^(payment\.(created|updated)|order\.(created|updated|fulfillment\.updated)|invoice\.(payment_made|scheduled_charge_failed|canceled|refunded)|dispute\.(created|state\.changed|state\.updated)|terminal\.checkout\.(created|updated)|gift_card\.activity\.created|payout\.(sent|failed|paid))$/"
+    - pattern: $E.type == "=~/^(payment\.(created|updated)|order\.(created|updated|fulfillment\.updated)|invoice\.(payment_made|scheduled_charge_failed|canceled|refunded)|dispute\.(created|state\.changed|state\.updated)|terminal\.checkout\.(created|updated)|gift_card\.activity\.created|payout\.(sent|failed|paid))$/"
+    - pattern: $E.get("type") in ("=~/^(payment\.(created|updated)|order\.(created|updated|fulfillment\.updated)|invoice\.(payment_made|scheduled_charge_failed|canceled|refunded)|dispute\.(created|state\.changed|state\.updated)|terminal\.checkout\.(created|updated)|gift_card\.activity\.created|payout\.(sent|failed|paid))$/",
+        ...)
+    - pattern: $E["type"] in ("=~/^(payment\.(created|updated)|order\.(created|updated|fulfillment\.updated)|invoice\.(payment_made|scheduled_charge_failed|canceled|refunded)|dispute\.(created|state\.changed|state\.updated)|terminal\.checkout\.(created|updated)|gift_card\.activity\.created|payout\.(sent|failed|paid))$/",
+        ...)
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)\w*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC(...)\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+- id: ps-wh-019-js
+  languages:
+  - javascript
+  - typescript
+  severity: ERROR
+  message: 'PS-WH-019: This handler acts on a Square event type without verifying the x-square-hmacsha256-signature
+    header. Anyone can POST a fake payment.updated or order.updated event. Verify with the SDK helper
+    (WebhooksHelper.verifySignature in Node, verify_signature in Python) using the raw body, the subscription''s
+    signature key and its exact notification URL.'
+  metadata: *id001
+  patterns:
+  - pattern-either:
+    - pattern-inside: function $FUNC(...) { $...BODY }
+    - pattern-inside: async function $FUNC(...) { $...BODY }
+    - pattern-inside: ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ) => { $...BODY }
+  - pattern-either:
+    - pattern: $E.type === "=~/^(payment\.(created|updated)|order\.(created|updated|fulfillment\.updated)|invoice\.(payment_made|scheduled_charge_failed|canceled|refunded)|dispute\.(created|state\.changed|state\.updated)|terminal\.checkout\.(created|updated)|gift_card\.activity\.created|payout\.(sent|failed|paid))$/"
+    - pattern: $E.type == "=~/^(payment\.(created|updated)|order\.(created|updated|fulfillment\.updated)|invoice\.(payment_made|scheduled_charge_failed|canceled|refunded)|dispute\.(created|state\.changed|state\.updated)|terminal\.checkout\.(created|updated)|gift_card\.activity\.created|payout\.(sent|failed|paid))$/"
+    - pattern: $E["type"] === "=~/^(payment\.(created|updated)|order\.(created|updated|fulfillment\.updated)|invoice\.(payment_made|scheduled_charge_failed|canceled|refunded)|dispute\.(created|state\.changed|state\.updated)|terminal\.checkout\.(created|updated)|gift_card\.activity\.created|payout\.(sent|failed|paid))$/"
+    - pattern: 'switch ($E.type) { case "=~/^(payment\.(created|updated)|order\.(created|updated|fulfillment\.updated)|invoice\.(payment_made|scheduled_charge_failed|canceled|refunded)|dispute\.(created|state\.changed|state\.updated)|terminal\.checkout\.(created|updated)|gift_card\.activity\.created|payout\.(sent|failed|paid))$/":
+        ... }'
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w$.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)[\w$]*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: $APP.$METHOD(..., $MW, ..., $HANDLER)
+      - metavariable-regex:
+          metavariable: $MW
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)

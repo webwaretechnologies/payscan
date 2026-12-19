@@ -1,0 +1,65 @@
+# PS-WH-031: Webhook signature computed over re-serialized JSON
+rules:
+  - id: ps-wh-031-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-031: The webhook signature is computed or checked over json.dumps(...) of
+      the parsed body. Providers sign the exact bytes they sent; re-serializing changes
+      spacing and key order, so checks fail and teams end up turning verification off.
+      Use the raw request body.
+    metadata: &meta
+      payscan_id: PS-WH-031
+      title: "Webhook signature computed over re-serialized JSON instead of the raw body"
+      fix: "Pass the raw request bytes (request.get_data(), request.body, await request.body()) to the HMAC or signature check, before any JSON parsing."
+      payscan_severity: high
+      checklist: CL-WH
+      provider: square, shopify, airwallex, helcim, authorizenet, wise, adyen
+      confidence: MEDIUM
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+      references:
+        - https://www.airwallex.com/docs/developer-tools/webhooks/listen-for-webhook-events
+        - https://shopify.dev/docs/apps/build/webhooks/subscribe/https
+        - https://developer.squareup.com/docs/webhooks/step3validate
+        - https://docs.adyen.com/development-resources/webhooks/verify-hmac-signatures
+    mode: taint
+    pattern-sources:
+      - pattern: json.dumps(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: hmac.new($K, $M, ...)
+              - pattern: hmac.new($K, msg=$M, ...)
+              - pattern: $PUB.verify($SIG, $M, ...)
+              - pattern: is_valid_webhook_event_signature($M, ...)
+              - pattern: $H.is_valid_webhook_event_signature($M, ...)
+              - pattern: verify_signature(..., request_body=$M, ...)
+              - pattern: $H.verify_signature(..., request_body=$M, ...)
+          - focus-metavariable: $M
+  - id: ps-wh-031-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-031: The webhook signature is computed or checked over JSON.stringify(...)
+      of the parsed body. Providers sign the exact bytes they sent; re-serializing
+      changes spacing and key order, so checks fail and teams end up turning
+      verification off. Use the raw request body.
+    metadata: *meta
+    mode: taint
+    pattern-sources:
+      - pattern: JSON.stringify(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $C.createHmac(...).update($M)
+              - patterns:
+                  - pattern-inside: |
+                      $H = $C.createHmac(...);
+                      ...
+                  - pattern: $H.update($M)
+              - pattern: $C.verify($ALG, $M, ...)
+              - pattern: $C.createVerify(...).update($M)
+              - pattern: "$W.verifySignature({..., requestBody: $M, ...})"
+              - pattern: $W.isValidWebhookEventSignature($M, ...)
+              - pattern: "$S.webhooks.validate({..., rawBody: $M, ...})"
+          - focus-metavariable: $M
