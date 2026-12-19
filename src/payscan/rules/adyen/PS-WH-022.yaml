@@ -1,0 +1,72 @@
+# PS-WH-022: Adyen notification used without HMAC validation
+# Generated from a shared template; edit freely, but keep the -python/-js pair in sync.
+rules:
+- id: ps-wh-022-python
+  languages:
+  - python
+  severity: ERROR
+  message: 'PS-WH-022: This handler reads an Adyen notification''s eventCode without validating additionalData.hmacSignature.
+    Anyone can POST a fake AUTHORISATION. Validate each NotificationRequestItem with the Adyen library
+    (is_valid_hmac_notification in Python, HmacValidator.validateHMAC in Node) using your hex HMAC key,
+    and skip items that fail.'
+  metadata: &id001
+    payscan_id: PS-WH-022
+    title: Adyen notification used without HMAC validation
+    fix: Validate every NotificationRequestItem's HMAC signature with the Adyen library and your hex HMAC
+      key before reading eventCode or success; also check the Basic auth credentials you configured.
+    payscan_severity: critical
+    checklist: CL-WH
+    provider: adyen
+    confidence: MEDIUM
+    cwe: 'CWE-345: Insufficient Verification of Data Authenticity'
+    references:
+    - https://docs.adyen.com/development-resources/webhooks/verify-hmac-signatures
+  patterns:
+  - pattern-inside: "def $FUNC(...):\n  $...BODY\n"
+  - pattern-either:
+    - pattern: $I["eventCode"]
+    - pattern: $I.get("eventCode", ...)
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)\w*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC(...)\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+- id: ps-wh-022-js
+  languages:
+  - javascript
+  - typescript
+  severity: ERROR
+  message: 'PS-WH-022: This handler reads an Adyen notification''s eventCode without validating additionalData.hmacSignature.
+    Anyone can POST a fake AUTHORISATION. Validate each NotificationRequestItem with the Adyen library
+    (is_valid_hmac_notification in Python, HmacValidator.validateHMAC in Node) using your hex HMAC key,
+    and skip items that fail.'
+  metadata: *id001
+  patterns:
+  - pattern-either:
+    - pattern-inside: function $FUNC(...) { $...BODY }
+    - pattern-inside: async function $FUNC(...) { $...BODY }
+    - pattern-inside: ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ) => { $...BODY }
+  - pattern-either:
+    - pattern: $I.eventCode
+    - pattern: $I["eventCode"]
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w$.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)[\w$]*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: $APP.$METHOD(..., $MW, ..., $HANDLER)
+      - metavariable-regex:
+          metavariable: $MW
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)

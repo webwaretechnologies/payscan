@@ -1,0 +1,44 @@
+# PS-WH-030: Braintree bt_payload decoded without webhook_notification.parse
+rules:
+  - id: ps-wh-030-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-030: bt_payload is base64-decoded directly instead of being passed, with
+      bt_signature, to gateway.webhook_notification.parse(). Decoding it yourself skips
+      the signature check, so anyone can forge notifications.
+    metadata: &meta
+      payscan_id: PS-WH-030
+      title: "Braintree webhook payload decoded without signature verification"
+      fix: "Pass bt_signature and bt_payload to gateway.webhook_notification.parse() (Python) or gateway.webhookNotification.parse() (Node), and reject the request if it raises an invalid signature error."
+      payscan_severity: critical
+      checklist: CL-WH
+      provider: braintree
+      confidence: HIGH
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      references:
+        - https://developer.paypal.com/braintree/docs/guides/webhooks/parse/python
+    mode: taint
+    pattern-sources:
+      - pattern: $X["bt_payload"]
+      - pattern: $X.get("bt_payload", ...)
+    pattern-sinks:
+      - pattern: base64.b64decode(...)
+      - pattern: base64.decodebytes(...)
+      - pattern: base64.standard_b64decode(...)
+  - id: ps-wh-030-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-030: bt_payload is base64-decoded directly instead of being passed, with
+      bt_signature, to gateway.webhookNotification.parse(). Decoding it yourself skips
+      the signature check, so anyone can forge notifications.
+    metadata: *meta
+    mode: taint
+    pattern-sources:
+      - pattern: $X.bt_payload
+      - pattern: $X["bt_payload"]
+      - pattern: $X.get("bt_payload")
+    pattern-sinks:
+      - pattern: Buffer.from(...)
+      - pattern: atob(...)

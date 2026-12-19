@@ -1,0 +1,80 @@
+# PS-WH-021: Shopify webhook handled without HMAC verification
+# Generated from a shared template; edit freely, but keep the -python/-js pair in sync.
+rules:
+- id: ps-wh-021-python
+  languages:
+  - python
+  severity: ERROR
+  message: 'PS-WH-021: This handler acts on a Shopify webhook topic without verifying X-Shopify-Hmac-SHA256.
+    Anyone can POST a fake orders/paid or refunds/create webhook. Compute HMAC-SHA256 of the raw body
+    with the app''s client secret, base64-encode it, and compare in constant time (or use the Shopify
+    library''s webhook validation).'
+  metadata: &id001
+    payscan_id: PS-WH-021
+    title: Shopify webhook handled without HMAC verification
+    fix: Verify X-Shopify-Hmac-SHA256 over the raw body with the app client secret (constant-time compare,
+      or the Shopify library's validate helper) and reject mismatches before reading the topic or payload.
+    payscan_severity: critical
+    checklist: CL-WH
+    provider: shopify
+    confidence: MEDIUM
+    cwe: 'CWE-345: Insufficient Verification of Data Authenticity'
+    references:
+    - https://shopify.dev/docs/apps/build/webhooks/subscribe/https
+  patterns:
+  - pattern-inside: "def $FUNC(...):\n  $...BODY\n"
+  - pattern-either:
+    - pattern: $R.headers.get("=~/(?i)^x-shopify-topic$/", ...)
+    - pattern: $R.headers["=~/(?i)^x-shopify-topic$/"]
+    - pattern: $R.META["HTTP_X_SHOPIFY_TOPIC"]
+    - pattern: $X == "=~/^(orders|order_transactions|refunds|checkouts|carts|customers|products|fulfillments|fulfillment_orders|disputes|draft_orders|returns|subscription_contracts|subscription_billing_attempts|payment_terms|app|shop|inventory_levels)[/][a-z_]+$/"
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)\w*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC(...)\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+- id: ps-wh-021-js
+  languages:
+  - javascript
+  - typescript
+  severity: ERROR
+  message: 'PS-WH-021: This handler acts on a Shopify webhook topic without verifying X-Shopify-Hmac-SHA256.
+    Anyone can POST a fake orders/paid or refunds/create webhook. Compute HMAC-SHA256 of the raw body
+    with the app''s client secret, base64-encode it, and compare in constant time (or use the Shopify
+    library''s webhook validation).'
+  metadata: *id001
+  patterns:
+  - pattern-either:
+    - pattern-inside: function $FUNC(...) { $...BODY }
+    - pattern-inside: async function $FUNC(...) { $...BODY }
+    - pattern-inside: ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ) => { $...BODY }
+  - pattern-either:
+    - pattern: $R.get("=~/(?i)^x-shopify-topic$/")
+    - pattern: $R.header("=~/(?i)^x-shopify-topic$/")
+    - pattern: $R.headers["=~/(?i)^x-shopify-topic$/"]
+    - pattern: $R.headers.get("=~/(?i)^x-shopify-topic$/")
+    - pattern: $X === "=~/^(orders|order_transactions|refunds|checkouts|carts|customers|products|fulfillments|fulfillment_orders|disputes|draft_orders|returns|subscription_contracts|subscription_billing_attempts|payment_terms|app|shop|inventory_levels)[/][a-z_]+$/"
+    - pattern: $X == "=~/^(orders|order_transactions|refunds|checkouts|carts|customers|products|fulfillments|fulfillment_orders|disputes|draft_orders|returns|subscription_contracts|subscription_billing_attempts|payment_terms|app|shop|inventory_levels)[/][a-z_]+$/"
+    - pattern: 'switch ($X) { case "=~/^(orders|order_transactions|refunds|checkouts|carts|customers|products|fulfillments|fulfillment_orders|disputes|draft_orders|returns|subscription_contracts|subscription_billing_attempts|payment_terms|app|shop|inventory_levels)[/][a-z_]+$/":
+        ... }'
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w$.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)[\w$]*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: $APP.$METHOD(..., $MW, ..., $HANDLER)
+      - metavariable-regex:
+          metavariable: $MW
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)

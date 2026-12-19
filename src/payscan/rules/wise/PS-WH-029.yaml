@@ -1,0 +1,75 @@
+# PS-WH-029: Wise webhook event used without signature verification
+# Generated from a shared template; edit freely, but keep the -python/-js pair in sync.
+rules:
+- id: ps-wh-029-python
+  languages:
+  - python
+  severity: ERROR
+  message: 'PS-WH-029: This handler acts on a Wise event_type without verifying X-Signature-SHA256. Anyone
+    can POST a fake transfers#state-change or balances#credit. Verify the base64 RSA-SHA256 signature
+    over the raw body with Wise''s published public key for the right environment.'
+  metadata: &id001
+    payscan_id: PS-WH-029
+    title: Wise webhook event used without signature verification
+    fix: Verify X-Signature-SHA256 (base64 RSA signature, SHA-256, over the raw body) with Wise's production
+      or sandbox public key, and drop the request if it fails, before reading the event.
+    payscan_severity: critical
+    checklist: CL-WH
+    provider: wise
+    confidence: MEDIUM
+    cwe: 'CWE-345: Insufficient Verification of Data Authenticity'
+    references:
+    - https://docs.wise.com/guides/developer/webhooks/event-handling
+  patterns:
+  - pattern-inside: "def $FUNC(...):\n  $...BODY\n"
+  - pattern-either:
+    - pattern: $E["event_type"] == "=~/^[a-z0-9-]+#[a-z0-9-]+$/"
+    - pattern: $E.get("event_type") == "=~/^[a-z0-9-]+#[a-z0-9-]+$/"
+    - pattern: $E.event_type == "=~/^[a-z0-9-]+#[a-z0-9-]+$/"
+    - pattern: $E.get("event_type") in ("=~/^[a-z0-9-]+#[a-z0-9-]+$/", ...)
+    - pattern: $E["event_type"] in ("=~/^[a-z0-9-]+#[a-z0-9-]+$/", ...)
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)\w*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC(...)\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+- id: ps-wh-029-js
+  languages:
+  - javascript
+  - typescript
+  severity: ERROR
+  message: 'PS-WH-029: This handler acts on a Wise event_type without verifying X-Signature-SHA256. Anyone
+    can POST a fake transfers#state-change or balances#credit. Verify the base64 RSA-SHA256 signature
+    over the raw body with Wise''s published public key for the right environment.'
+  metadata: *id001
+  patterns:
+  - pattern-either:
+    - pattern-inside: function $FUNC(...) { $...BODY }
+    - pattern-inside: async function $FUNC(...) { $...BODY }
+    - pattern-inside: ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ) => { $...BODY }
+  - pattern-either:
+    - pattern: $E.event_type === "=~/^[a-z0-9-]+#[a-z0-9-]+$/"
+    - pattern: $E.event_type == "=~/^[a-z0-9-]+#[a-z0-9-]+$/"
+    - pattern: $E["event_type"] === "=~/^[a-z0-9-]+#[a-z0-9-]+$/"
+    - pattern: 'switch ($E.event_type) { case "=~/^[a-z0-9-]+#[a-z0-9-]+$/": ... }'
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w$.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)[\w$]*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: $APP.$METHOD(..., $MW, ..., $HANDLER)
+      - metavariable-regex:
+          metavariable: $MW
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
