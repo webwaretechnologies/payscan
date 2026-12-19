@@ -26,15 +26,15 @@ LICENSE                          # Apache-2.0 full text
 Makefile                         # make test-rules / make scan-fixtures
 requirements-dev.txt             # semgrep==1.190.0
 .github/workflows/rules.yml      # CI: fixture presence check + semgrep --test
-rules/stripe/PS-WH-00{1,2,3,4,7}.yaml
-rules/paypal/PS-WH-0{05,13,14}.yaml
+src/payscan/rules/stripe/PS-WH-00{1,2,3,4,7}.yaml
+src/payscan/rules/paypal/PS-WH-0{05,13,14}.yaml
 tests/rules/stripe/PS-WH-00{1,2,3,4,7}.{py,js}
 tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 ```
 
 ## Conventions
 
-- **One file per checklist ID.** `rules/<provider>/<ID>.yaml` holds one Semgrep rule per language family: `<id>-python` and `<id>-js`. The JS rule also covers TypeScript.
+- **One file per checklist ID.** `src/payscan/rules/<provider>/<ID>.yaml` holds one Semgrep rule per language family: `<id>-python` and `<id>-js`. The JS rule also covers TypeScript.
 - **Fixtures are named after the rule file.** For example, `tests/rules/<provider>/<ID>.py` and `.js`. Mark each line that should be flagged with `# ruleid: <rule-id>` (or `//` in JS), and each line that shouldn't with `# ok: <rule-id>`.
 - **Required metadata:** `payscan_id`, `payscan_severity`, `checklist`, `provider`, `cwe`, `references`. Add `confidence: LOW|MEDIUM` for heuristic rules, and `payscan_recommendation: true` when the check goes beyond what the provider's docs require.
 - **Semgrep severity mapping:** Critical and High map to `ERROR`; Medium and Low map to `WARNING`. The PayScan severity in metadata is the one we report to clients.
@@ -54,7 +54,7 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 ## Tickets
 
 ### PS-WH-001: Stripe event used without signature verification
-- **Files:** `rules/stripe/PS-WH-001.yaml`, `tests/rules/stripe/PS-WH-001.{py,js}`
+- **Files:** `src/payscan/rules/stripe/PS-WH-001.yaml`, `tests/rules/stripe/PS-WH-001.{py,js}`
 - **Approach:** taint mode. Sources are the parsed request body: `request.get_json()`, `request.json`, `await request.json()`, `json.loads(request.data)`, `req.body`, `JSON.parse(...)`. Sinks are comparisons against Stripe-style event types (for example `payment_intent.succeeded`), including `switch` statements in JS. Sanitizers are `stripe.Webhook.construct_event`, `WebhookSignature.verify_header`, `stripe.webhooks.constructEvent` and `constructEventAsync`.
 - **Fixtures:**
   - Bad: `get_json()` then checking `type`; `stripe.Event.construct_from(json.loads(...))`, which builds an event but doesn't verify it; Express `req.body` with `if` or `switch`; Next.js `await request.json()`.
@@ -62,7 +62,7 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 - **Known gaps (follow-ups):** WH-001a, WH-001b.
 
 ### PS-WH-002: Non-constant-time signature comparison or `v0` accepted
-- **Files:** `rules/stripe/PS-WH-002.yaml`, `tests/rules/stripe/PS-WH-002.{py,js}`
+- **Files:** `src/payscan/rules/stripe/PS-WH-002.yaml`, `tests/rules/stripe/PS-WH-002.{py,js}`
 - **Approach:** search mode. Flags `hmac.new(...).hexdigest() == x` and `createHmac(...).digest() === x`; `==`, `===`, `in` and `.includes` on variables with signature-style names; and reads of the `v0` scheme. Excludes null checks and comparisons with string literals.
 - **Fixtures:**
   - Bad: a direct HMAC comparison; `expected_sig in v1_signatures`; `parts.get("v0")` / `parts.v0`.
@@ -70,7 +70,7 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 - **Known gaps:** WH-002a.
 
 ### PS-WH-003: Parsed or re-serialized body passed to Stripe verification
-- **Files:** `rules/stripe/PS-WH-003.yaml`, `tests/rules/stripe/PS-WH-003.{py,js}`
+- **Files:** `src/payscan/rules/stripe/PS-WH-003.yaml`, `tests/rules/stripe/PS-WH-003.{py,js}`
 - **Approach:**
   1. Taint mode: `json.dumps`, `get_json`, `request.json`, `JSON.stringify` and `await req.json()` flowing into the first argument of the verify call.
   2. A separate rule, `ps-wh-003-express-json-before-webhook`, flags an Express route that calls `constructEvent(req.body, …)` after `app.use(express.json())` has been registered. A route-level `express.raw()` doesn't fix that ordering.
@@ -80,7 +80,7 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 - **Known gaps:** WH-003a, WH-003b.
 
 ### PS-WH-004: Timestamp tolerance disabled or too large
-- **Files:** `rules/stripe/PS-WH-004.yaml`, `tests/rules/stripe/PS-WH-004.{py,js}`
+- **Files:** `src/payscan/rules/stripe/PS-WH-004.yaml`, `tests/rules/stripe/PS-WH-004.{py,js}`
 - **Approach:** search mode with a numeric comparison. Flags a tolerance of 0 or less, or over 900 seconds, whether passed by keyword or by position. The 900-second ceiling is a PayScan threshold; Stripe's default is 300 seconds.
 - **Fixtures:**
   - Bad: `tolerance=0`; `86400` passed positionally.
@@ -88,7 +88,7 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 - **Known gaps:** WH-004a.
 
 ### PS-WH-005: PayPal event used without signature verification
-- **Files:** `rules/paypal/PS-WH-005.yaml`, `tests/rules/paypal/PS-WH-005.{py,js}`
+- **Files:** `src/payscan/rules/paypal/PS-WH-005.yaml`, `tests/rules/paypal/PS-WH-005.{py,js}`
 - **Approach:** Semgrep's newer `match:` syntax. Flags comparisons of `event_type` against PayPal-style types (for example `PAYMENT.CAPTURE.COMPLETED`) inside a handler that calls nothing with "verif" in its name and has no `verify-webhook-signature` URL.
 - **Fixtures:**
   - Bad: Flask `get_json()` then checking `event_type`; Express `req.body` with `if` or `switch`.
@@ -96,7 +96,7 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 - **Confidence:** MEDIUM. Any function with "verif" in its name counts as verification. See WH-005a.
 
 ### PS-WH-007: Stripe event ID never read (no duplicate handling)
-- **Files:** `rules/stripe/PS-WH-007.yaml`, `tests/rules/stripe/PS-WH-007.{py,js}`
+- **Files:** `src/payscan/rules/stripe/PS-WH-007.yaml`, `tests/rules/stripe/PS-WH-007.{py,js}`
 - **Approach:** search mode. Flags a verified Stripe event inside a handler that never reads `event.id` / `event["id"]` and doesn't pass the event to another function. Passing it on counts as handing it off, for example to a queue.
 - **Fixtures:**
   - Bad: verified, then fulfilled with no ID check.
@@ -104,7 +104,7 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 - **Confidence:** LOW. This rule finds a missing signal, so it's reported as High in the checklist but needs a manual check. See WH-007a.
 
 ### PS-WH-013: PayPal CRC32 computed on a re-serialized body
-- **Files:** `rules/paypal/PS-WH-013.yaml`, `tests/rules/paypal/PS-WH-013.{py,js}`
+- **Files:** `src/payscan/rules/paypal/PS-WH-013.yaml`, `tests/rules/paypal/PS-WH-013.{py,js}`
 - **Approach:** taint mode. Re-serialized or parsed bodies flowing into `zlib.crc32`, `binascii.crc32`, `crc32()`, or `CRC32.str/buf/bstr` (from the `crc-32` and `crc` npm packages).
 - **Fixtures:**
   - Bad: `zlib.crc32(json.dumps(request.get_json()).encode())`; `CRC32.str(JSON.stringify(await request.json()))`; `crc32(JSON.stringify(req.body))`.
@@ -112,7 +112,7 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 - **Known gaps:** WH-013a.
 
 ### PS-WH-014: PayPal certificate fetched without a hostname allowlist
-- **Files:** `rules/paypal/PS-WH-014.yaml`, `tests/rules/paypal/PS-WH-014.{py,js}`
+- **Files:** `src/payscan/rules/paypal/PS-WH-014.yaml`, `tests/rules/paypal/PS-WH-014.{py,js}`
 - **Approach:** taint mode. The source is the `paypal-cert-url` header, matched case-insensitively. Sinks are `requests.get`, `httpx.get`, `urlopen`, `fetch`, `axios`, `https.get` and `got`.
 - **Sanitizers:**
   - helper functions whose own name contains allow, valid, trust or safe;

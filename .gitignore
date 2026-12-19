@@ -5,3 +5,15 @@ venv/
 node_modules/
 .semgrep/
 .DS_Store
+
+# The e2e sample app has a fake node_modules/ to prove it gets skipped.
+!tests/e2e/apps/vulnerable_shop/node_modules/
+
+# Local test and report output
+.coverage
+coverage.xml
+htmlcov/
+reports/
+dist/
+build/
+*.egg-info/

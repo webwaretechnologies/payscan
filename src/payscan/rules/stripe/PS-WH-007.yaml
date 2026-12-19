@@ -9,6 +9,8 @@ rules:
       the same transaction as the side effect, and skip repeats.
     metadata:
       payscan_id: PS-WH-007
+      title: "Stripe webhook handler doesn't check for duplicate events"
+      fix: "Store processed event IDs with a unique constraint, in the same transaction as the side effect, and skip events you've already seen."
       payscan_severity: high
       checklist: CL-WH
       provider: stripe
@@ -52,6 +54,8 @@ rules:
       the same transaction as the side effect, and skip repeats.
     metadata:
       payscan_id: PS-WH-007
+      title: "Stripe webhook handler doesn't check for duplicate events"
+      fix: "Store processed event IDs with a unique constraint, in the same transaction as the side effect, and skip events you've already seen."
       payscan_severity: high
       checklist: CL-WH
       provider: stripe

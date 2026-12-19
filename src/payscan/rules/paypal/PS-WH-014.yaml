@@ -10,6 +10,8 @@ rules:
       hostnames, validate the certificate chain, and cache by URL.
     metadata:
       payscan_id: PS-WH-014
+      title: "PayPal certificate downloaded without a hostname allowlist"
+      fix: "Allow only https:// URLs whose hostname exactly matches PayPal's API hosts, validate the certificate chain, and cache by URL. Or use postback verification instead."
       payscan_severity: critical
       checklist: CL-WH
       provider: paypal
@@ -68,6 +70,8 @@ rules:
       hostnames, validate the certificate chain, and cache by URL.
     metadata:
       payscan_id: PS-WH-014
+      title: "PayPal certificate downloaded without a hostname allowlist"
+      fix: "Allow only https:// URLs whose hostname exactly matches PayPal's API hosts, validate the certificate chain, and cache by URL. Or use postback verification instead."
       payscan_severity: critical
       checklist: CL-WH
       provider: paypal

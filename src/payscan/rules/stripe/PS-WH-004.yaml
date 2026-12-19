@@ -8,6 +8,8 @@ rules:
       let captured requests be replayed. Use the library default (300 s).
     metadata:
       payscan_id: PS-WH-004
+      title: "Stripe webhook timestamp tolerance disabled or too large"
+      fix: "Remove the tolerance argument to use Stripe's 300-second default, or set a positive value of 900 seconds or less. Keep server clocks in sync with NTP."
       payscan_severity: medium
       checklist: CL-WH
       provider: stripe
@@ -32,6 +34,8 @@ rules:
       let captured requests be replayed. Use the library default (300 s).
     metadata:
       payscan_id: PS-WH-004
+      title: "Stripe webhook timestamp tolerance disabled or too large"
+      fix: "Remove the tolerance argument to use Stripe's 300-second default, or set a positive value of 900 seconds or less. Keep server clocks in sync with NTP."
       payscan_severity: medium
       checklist: CL-WH
       provider: stripe

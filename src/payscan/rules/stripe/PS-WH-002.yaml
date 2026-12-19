@@ -8,6 +8,8 @@ rules:
       stripe.Webhook.construct_event(). Also never accept the 'v0' scheme.
     metadata:
       payscan_id: PS-WH-002
+      title: "Webhook signature compared without a constant-time check"
+      fix: "Use the official Stripe library's verify function. If you must verify by hand, use hmac.compare_digest() or crypto.timingSafeEqual(), compare against every v1 value, and ignore v0."
       payscan_severity: high
       checklist: CL-WH
       provider: stripe
@@ -49,6 +51,8 @@ rules:
       or better, stripe.webhooks.constructEvent(). Never accept the 'v0' scheme.
     metadata:
       payscan_id: PS-WH-002
+      title: "Webhook signature compared without a constant-time check"
+      fix: "Use the official Stripe library's verify function. If you must verify by hand, use hmac.compare_digest() or crypto.timingSafeEqual(), compare against every v1 value, and ignore v0."
       payscan_severity: high
       checklist: CL-WH
       provider: stripe

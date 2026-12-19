@@ -1,1 +1,3 @@
+# Dev setup: editable install with test/lint tools, plus the exact Semgrep CI uses.
+-e .[dev]
 semgrep==1.190.0

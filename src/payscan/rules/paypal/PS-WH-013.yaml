@@ -9,6 +9,8 @@ rules:
       Use request.get_data() / request.body / await request.body().
     metadata:
       payscan_id: PS-WH-013
+      title: "PayPal CRC32 computed on a re-serialized body"
+      fix: "Compute the CRC32 over the raw request bytes: request.get_data(), express.raw(), or await request.text()."
       payscan_severity: high
       checklist: CL-WH
       provider: paypal
@@ -41,6 +43,8 @@ rules:
       raw body. Capture it with express.raw() or await request.text().
     metadata:
       payscan_id: PS-WH-013
+      title: "PayPal CRC32 computed on a re-serialized body"
+      fix: "Compute the CRC32 over the raw request bytes: request.get_data(), express.raw(), or await request.text()."
       payscan_severity: high
       checklist: CL-WH
       provider: paypal

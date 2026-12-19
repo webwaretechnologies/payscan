@@ -10,6 +10,8 @@ rules:
       and require verification_status == "SUCCESS".
     metadata:
       payscan_id: PS-WH-005
+      title: "PayPal webhook event used without signature verification"
+      fix: "Self-verify transmissionId|timeStamp|webhookId|crc32 against paypal-transmission-sig, or call /v1/notifications/verify-webhook-signature and require verification_status == SUCCESS before acting on the event."
       payscan_severity: critical
       checklist: CL-WH
       provider: paypal
@@ -57,6 +59,8 @@ rules:
       and require verification_status === "SUCCESS".
     metadata:
       payscan_id: PS-WH-005
+      title: "PayPal webhook event used without signature verification"
+      fix: "Self-verify transmissionId|timeStamp|webhookId|crc32 against paypal-transmission-sig, or call /v1/notifications/verify-webhook-signature and require verification_status == SUCCESS before acting on the event."
       payscan_severity: critical
       checklist: CL-WH
       provider: paypal
