@@ -1,6 +1,6 @@
 # PayScan Rule Backlog: Webhook Rules (PS-WH)
 
-Source: [Merchant Audit Checklist: Stripe and PayPal Webhooks](checklists/webhooks-stripe-paypal.md) (`CL-WH` v0.1.0)
+Sources: [Merchant Audit Checklist: Stripe and PayPal Webhooks](checklists/webhooks-stripe-paypal.md) (`CL-WH` v0.1.0) and [Webhooks for More Processors](checklists/webhooks-more-processors.md) (`CL-WH` v0.2.0)
 License: Apache-2.0
 Engine: Semgrep 1.190.0 (pinned in `requirements-dev.txt`)
 
@@ -16,8 +16,23 @@ Engine: Semgrep 1.190.0 (pinned in `requirements-dev.txt`)
 | PS-WH-007 | Event ID never read (no duplicate handling) | Stripe | High | Py, JS/TS | Rule + fixtures passing (low confidence) | 2 / 4 |
 | PS-WH-013 | CRC32 computed on a re-serialized body | PayPal | High | Py, JS/TS | Rule + fixtures passing | 4 / 4 |
 | PS-WH-014 | Certificate fetched from `paypal-cert-url` without an allowlist | PayPal | Critical | Py, JS/TS | Rule + fixtures passing | 4 / 4 |
+| PS-WH-019 | Event used without signature verification | Square | Critical | Py, JS/TS | Rule + fixtures passing | 4 / 6 |
+| PS-WH-020 | Legacy `x-square-signature` (SHA-1) header used | Square | Medium | Py, JS/TS | Rule + fixtures passing | 2 / 2 |
+| PS-WH-021 | Webhook topic used without HMAC verification | Shopify | Critical | Py, JS/TS | Rule + fixtures passing | 6 / 8 |
+| PS-WH-022 | Notification used without HMAC verification | Adyen | Critical | Py, JS/TS | Rule + fixtures passing | 3 / 2 |
+| PS-WH-023 | `success` string treated as a boolean | Adyen | High | Py, JS/TS | Rule + fixtures passing | 5 / 4 |
+| PS-WH-024 | Event used without signature verification | Airwallex | Critical | Py, JS/TS | Rule + fixtures passing | 2 / 4 |
+| PS-WH-025 | Webhook timestamp read but never checked | Shared | Medium | Py, JS/TS | Rule + fixtures passing | 4 / 3 |
+| PS-WH-026 | Event used without signature verification | Helcim | Critical | Py, JS/TS | Rule + fixtures passing | 2 / 2 |
+| PS-WH-027 | Event used without signature verification | Authorize.Net | Critical | Py, JS/TS | Rule + fixtures passing | 3 / 2 |
+| PS-WH-028 | Retired MD5 hash (`x_MD5_Hash` / `transHash`) used | Authorize.Net | High | Py, JS/TS | Rule + fixtures passing | 4 / 2 |
+| PS-WH-029 | Event used without signature verification | Wise | Critical | Py, JS/TS | Rule + fixtures passing | 2 / 3 |
+| PS-WH-030 | `bt_payload` decoded without `webhook_notification.parse` | Braintree | Critical | Py, JS/TS | Rule + fixtures passing | 3 / 2 |
+| PS-WH-031 | Re-serialized body passed to a signature check | Shared | High | Py, JS/TS | Rule + fixtures passing | 5 / 4 |
 
-Totals: 8 checklist rules, 17 Semgrep rules, 16 fixture files, 32 bad cases, 38 good cases. `make test-rules` passes 17/17. A mutation check (turning one `ruleid` annotation in each fixture file into `ok`) made the suite fail all 16 times, so the tests really catch regressions.
+Totals: 21 checklist rules, 43 Semgrep rules, 42 fixture files, 77 bad cases, 82 good cases. `make test-rules` passes 43/43. The "used without verification" rules (019, 021, 022, 024, 026, 027, 029) match a function body that reads the provider's event field and never calls anything that looks like a verifier (`verify*`, `*valid*hmac/sig/webhook*`, `hmac.new`, `compare_digest`, `createHmac`, `timingSafeEqual`). Python decorators and Express middleware with those names also count. Confidence is MEDIUM, because a verifier with an unusual name will be missed.
+
+For v0.1.0 rules: `make test-rules` passed 17/17. A mutation check (turning one `ruleid` annotation in each fixture file into `ok`) made the suite fail all 16 times, so the tests really catch regressions.
 
 ## Repo files added
 
@@ -28,8 +43,10 @@ requirements-dev.txt             # semgrep==1.190.0
 .github/workflows/rules.yml      # CI: fixture presence check + semgrep --test
 src/payscan/rules/stripe/PS-WH-00{1,2,3,4,7}.yaml
 src/payscan/rules/paypal/PS-WH-0{05,13,14}.yaml
+src/payscan/rules/{square,shopify,adyen,airwallex,helcim,authorizenet,wise,braintree,common}/PS-WH-0{19..31}.yaml
 tests/rules/stripe/PS-WH-00{1,2,3,4,7}.{py,js}
 tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
+tests/rules/<provider>/PS-WH-0{19..31}.{py,js}
 ```
 
 ## Conventions
@@ -140,6 +157,13 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 | WH-013a | PS-WH-013 | Postback `webhook_event` built from a parsed and re-serialized body. Report as WARNING, since PayPal's docs say it can cause verification to fail. | P2 |
 | WH-014a | PS-WH-014 | `http://` cert URLs, and no certificate chain or subject validation after download. | P1 |
 | WH-014b | PS-WH-014 | Sinks for `aiohttp`, `urllib3`, and `node-fetch` / `undici` imports. | P2 |
+| WH-019a | PS-WH-019 | Notification URL passed to `verifySignature` doesn't match the subscription (built from `Host` / `request.url` behind a proxy). | P2 |
+| WH-021a | PS-WH-021 | Shopify Python helpers (`shopify.Session.validate_hmac`, Django/Flask app templates) and Remix `authenticate.webhook`. | P2 |
+| WH-022a | PS-WH-022 | Adyen library validators (`HMACValidator`, `hmacValidator.validateHMAC`) are matched by name today; add explicit sinks plus Basic-auth checks. | P2 |
+| WH-027a | PS-WH-027 | Case-sensitive comparison of `X-ANET-Signature` against lowercase hex digests. | P1 |
+| WH-029a | PS-WH-029 | Sandbox and production public keys mixed up, or chosen from a request value. | P1 |
+| WH-DUP-1 | 019-030 | Per-provider dedupe rules (event_id, X-Shopify-Webhook-Id, pspReference, evt_ id, webhook-id, notificationId, X-Delivery-Id), like PS-WH-007. | P1 |
+| WH-STATE-1 | 026, 027 | Fulfillment without an API lookup (Helcim transaction fetch, Authorize.Net `getTransactionDetails`). | P2 |
 | WH-OPS-1 | All | Build the vulnerable-shop app (MVP week 1) so it contains at least one bad case for every rule; add an e2e test. | P1 |
 | WH-OPS-2 | All | Run the rules against the real-world test set and record false-positive rates per rule in this file. | P1 |
 | WH-OPS-3 | All | Rule docs generator: write `docs/rules/<ID>.md` from metadata and fixtures. | P3 |
@@ -148,6 +172,6 @@ tests/rules/paypal/PS-WH-0{05,13,14}.{py,js}
 
 ```bash
 pip install -r requirements-dev.txt
-make test-rules        # 17/17 should pass
+make test-rules        # 43/43 should pass
 make scan-fixtures     # see every finding (useful when tuning a rule)
 ```

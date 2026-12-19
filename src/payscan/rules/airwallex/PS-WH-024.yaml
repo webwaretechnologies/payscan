@@ -1,0 +1,79 @@
+# PS-WH-024: Airwallex webhook event used without signature verification
+# Generated from a shared template; edit freely, but keep the -python/-js pair in sync.
+rules:
+- id: ps-wh-024-python
+  languages:
+  - python
+  severity: ERROR
+  message: 'PS-WH-024: This handler acts on an Airwallex event name without verifying x-signature. Anyone
+    can POST a fake payment_intent.succeeded. Compute the HMAC-SHA256 hex digest of x-timestamp + raw
+    body with the notification URL''s secret, compare in constant time, then check the timestamp is recent.'
+  metadata: &id001
+    payscan_id: PS-WH-024
+    title: Airwallex webhook event used without signature verification
+    fix: Verify x-signature (HMAC-SHA256 hex of x-timestamp + raw body, keyed with that URL's secret)
+      with a constant-time compare, check x-timestamp is within your tolerance, and only then read the
+      event.
+    payscan_severity: critical
+    checklist: CL-WH
+    provider: airwallex
+    confidence: MEDIUM
+    cwe: 'CWE-345: Insufficient Verification of Data Authenticity'
+    references:
+    - https://www.airwallex.com/docs/developer-tools/webhooks/listen-for-webhook-events
+  patterns:
+  - pattern-inside: "def $FUNC(...):\n  $...BODY\n"
+  - pattern-either:
+    - pattern: $E["name"] == "=~/^(payment_intent|payment_attempt|payment_consent|payment_dispute|refund|payout|transfer|deposit|conversion|issuing|customer|billing|subscription|invoice|account|beneficiary|global_account|direct_debit)\.[a-z_.]+$/"
+    - pattern: $E.get("name") == "=~/^(payment_intent|payment_attempt|payment_consent|payment_dispute|refund|payout|transfer|deposit|conversion|issuing|customer|billing|subscription|invoice|account|beneficiary|global_account|direct_debit)\.[a-z_.]+$/"
+    - pattern: $E.name == "=~/^(payment_intent|payment_attempt|payment_consent|payment_dispute|refund|payout|transfer|deposit|conversion|issuing|customer|billing|subscription|invoice|account|beneficiary|global_account|direct_debit)\.[a-z_.]+$/"
+    - pattern: $E.get("name") in ("=~/^(payment_intent|payment_attempt|payment_consent|payment_dispute|refund|payout|transfer|deposit|conversion|issuing|customer|billing|subscription|invoice|account|beneficiary|global_account|direct_debit)\.[a-z_.]+$/",
+        ...)
+    - pattern: $E["name"] in ("=~/^(payment_intent|payment_attempt|payment_consent|payment_dispute|refund|payout|transfer|deposit|conversion|issuing|customer|billing|subscription|invoice|account|beneficiary|global_account|direct_debit)\.[a-z_.]+$/",
+        ...)
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)\w*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC(...)\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+  - pattern-not-inside:
+      patterns:
+      - pattern: "@$DEC\ndef $F(...):\n  ...\n"
+      - metavariable-regex:
+          metavariable: $DEC
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)
+- id: ps-wh-024-js
+  languages:
+  - javascript
+  - typescript
+  severity: ERROR
+  message: 'PS-WH-024: This handler acts on an Airwallex event name without verifying x-signature. Anyone
+    can POST a fake payment_intent.succeeded. Compute the HMAC-SHA256 hex digest of x-timestamp + raw
+    body with the notification URL''s secret, compare in constant time, then check the timestamp is recent.'
+  metadata: *id001
+  patterns:
+  - pattern-either:
+    - pattern-inside: function $FUNC(...) { $...BODY }
+    - pattern-inside: async function $FUNC(...) { $...BODY }
+    - pattern-inside: ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ, $RES) => { $...BODY }
+    - pattern-inside: async ($REQ) => { $...BODY }
+  - pattern-either:
+    - pattern: $E.name === "=~/^(payment_intent|payment_attempt|payment_consent|payment_dispute|refund|payout|transfer|deposit|conversion|issuing|customer|billing|subscription|invoice|account|beneficiary|global_account|direct_debit)\.[a-z_.]+$/"
+    - pattern: $E.name == "=~/^(payment_intent|payment_attempt|payment_consent|payment_dispute|refund|payout|transfer|deposit|conversion|issuing|customer|billing|subscription|invoice|account|beneficiary|global_account|direct_debit)\.[a-z_.]+$/"
+    - pattern: $E["name"] === "=~/^(payment_intent|payment_attempt|payment_consent|payment_dispute|refund|payout|transfer|deposit|conversion|issuing|customer|billing|subscription|invoice|account|beneficiary|global_account|direct_debit)\.[a-z_.]+$/"
+    - pattern: 'switch ($E.name) { case "=~/^(payment_intent|payment_attempt|payment_consent|payment_dispute|refund|payout|transfer|deposit|conversion|issuing|customer|billing|subscription|invoice|account|beneficiary|global_account|direct_debit)\.[a-z_.]+$/":
+        ... }'
+  - metavariable-regex:
+      metavariable: $...BODY
+      regex: ^(?![\s\S]*(?i:[\w$.]*(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*\.?valid|hmac\.new|compare_digest|createhmac|timingsafeequal)[\w$]*\s*\())
+  - pattern-not-inside:
+      patterns:
+      - pattern: $APP.$METHOD(..., $MW, ..., $HANDLER)
+      - metavariable-regex:
+          metavariable: $MW
+          regex: (?i)(verif|valid\w*(hmac|sig|webhook)|(hmac|sig|webhook)\w*valid|authenticat)

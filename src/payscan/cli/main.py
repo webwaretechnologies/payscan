@@ -145,9 +145,15 @@ def list_rules(
     except semgrep.EngineError as exc:
         _err(f"error: {exc}")
         raise typer.Exit(EXIT_ERROR) from None
+
+    def provider_label(provider: str) -> str:
+        return "shared" if "," in provider else provider
+
     width = max(len(r.rule_id) for r in infos)
+    pwidth = max(len(provider_label(r.provider)) for r in infos)
     for r in infos:
-        typer.echo(f"{r.rule_id:<{width}}  {r.severity.value:<8}  {r.provider:<7}  {r.title}")
+        label = provider_label(r.provider)
+        typer.echo(f"{r.rule_id:<{width}}  {r.severity.value:<8}  {label:<{pwidth}}  {r.title}")
 
 
 @app.command()

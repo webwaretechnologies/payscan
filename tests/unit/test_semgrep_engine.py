@@ -64,7 +64,7 @@ def test_snippet_is_capped(tmp_path):
 def test_load_bundled_rules():
     rules = semgrep.load_rules(semgrep.bundled_rules_dir())
     ids = [r.rule_id for r in rules]
-    assert len(ids) == len(set(ids)) == 8
+    assert len(ids) == len(set(ids)) == 21
     assert all(r.title and r.fix for r in rules)
     assert "PS-WH-001" in ids
 

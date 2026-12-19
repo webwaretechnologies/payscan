@@ -1,8 +1,10 @@
 # PayScan
 
-Open-source scanner for security and crypto risks in Stripe and PayPal payment-integration code.
+Open-source scanner for security and crypto risks in payment-integration code.
 
-PayScan ships a set of webhook rules (`PS-WH-*`) for Python and JavaScript/TypeScript, runs them with Semgrep, and writes reports as JSON, SARIF 2.1.0, or Markdown.
+Supported processors: Stripe, PayPal, Square, Shopify (including Shopify Payments, via Shopify webhooks), Adyen, Airwallex, Helcim, Authorize.Net, Wise, and Braintree.
+
+PayScan ships 21 webhook rules (`PS-WH-*`, listed with `payscan rules`) for Python and JavaScript/TypeScript, runs them with Semgrep, and writes reports as JSON, SARIF 2.1.0, or Markdown.
 
 ## Install
 

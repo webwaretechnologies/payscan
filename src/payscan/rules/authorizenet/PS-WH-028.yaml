@@ -1,0 +1,37 @@
+# PS-WH-028: Retired Authorize.Net MD5 transaction hash used
+rules:
+  - id: ps-wh-028-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      PS-WH-028: This code reads Authorize.Net's MD5 hash (x_MD5_Hash or transHash).
+      Authorize.Net replaced it with transHashSHA2 (HMAC-SHA512 with the Signature
+      Key), so an MD5 check either always fails or quietly verifies nothing.
+    metadata: &meta
+      payscan_id: PS-WH-028
+      title: "Retired Authorize.Net MD5 transaction hash used"
+      fix: "Generate a Signature Key and verify transHashSHA2 with HMAC-SHA512 as in Authorize.Net's hash upgrade guide; use webhooks with X-ANET-Signature instead of Silent Post or Relay Response."
+      payscan_severity: high
+      checklist: CL-WH
+      provider: authorizenet
+      confidence: HIGH
+      cwe: "CWE-328: Use of Weak Hash"
+      references:
+        - https://developer.authorize.net/support/hash_upgrade.html
+    pattern-either:
+      - pattern: $X["=~/^(x_MD5_Hash|transHash)$/"]
+      - pattern: $X.get("=~/^(x_MD5_Hash|transHash)$/", ...)
+      - pattern: $X.transHash
+  - id: ps-wh-028-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PS-WH-028: This code reads Authorize.Net's MD5 hash (x_MD5_Hash or transHash).
+      Authorize.Net replaced it with transHashSHA2 (HMAC-SHA512 with the Signature
+      Key), so an MD5 check either always fails or quietly verifies nothing.
+    metadata: *meta
+    pattern-either:
+      - pattern: $X.x_MD5_Hash
+      - pattern: $X.transHash
+      - pattern: $X["=~/^(x_MD5_Hash|transHash)$/"]
+      - pattern: $X.getTransHash()
