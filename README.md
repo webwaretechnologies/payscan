@@ -48,6 +48,19 @@ PayScan skips dependency and build folders (`node_modules/`, `.venv/`, `vendor/`
 
 Severity is PayScan's own scale: `critical`, `high`, `medium`, `low`, `info`.
 
+## Scanning public repos
+
+`scripts/scan_repos.sh` uses GitHub code search to find public repos with payment-webhook code, makes shallow clones, runs PayScan on each, and writes `summary.csv` (counts per repo) and `rules.csv` (findings per rule, with empty columns for marking true and false positives).
+
+```bash
+scripts/scan_repos.sh -l 20                     # search with scripts/corpus-queries.txt
+scripts/scan_repos.sh -r my-repos.txt -c        # scan a list of owner/name, delete clones after
+scripts/scan_repos.sh -n                        # dry run: list the repos only
+scripts/scan_repos.sh -h                        # all options
+```
+
+It needs `gh` signed in. Output goes to `./corpus/`, which git ignores. Findings in other people's repos can be real vulnerabilities, so don't publish repo names with findings. Report serious issues privately through the repo's `SECURITY.md` or GitHub's private vulnerability reporting.
+
 ## Development
 
 ```bash
@@ -66,6 +79,7 @@ make demo         # example reports from the vulnerable sample app, in reports/
 - `src/payscan/rules/<provider>/<ID>.yaml`: one file per checklist ID, with a Python rule and a JS/TS rule
 - `tests/rules/<provider>/<ID>.{py,js}`: rule fixtures marked with `ruleid:` / `ok:` comments
 - `tests/unit/`, `tests/e2e/`: Python tests; `tests/e2e/apps/` holds a vulnerable and a clean sample app
+- `scripts/scan_repos.sh`, `scripts/corpus-queries.txt`: find and scan public repos with webhook code
 - `checklists/`: manual merchant audit checklists, mapped to rule IDs
 - `BACKLOG.md`: rule status, conventions, definition of done, follow-up tickets
 

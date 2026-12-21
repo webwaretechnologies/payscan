@@ -1,0 +1,42 @@
+# GitHub code-search queries used by scripts/scan_repos.sh to find webhook code.
+# One query per line. Blank lines and lines starting with # are ignored.
+# GitHub qualifiers such as language:python work here.
+
+# Stripe
+constructEvent stripe-signature language:javascript
+constructEvent stripe-signature language:typescript
+construct_event stripe language:python
+
+# PayPal
+verify-webhook-signature paypal
+paypal-transmission-sig
+
+# Square
+x-square-hmacsha256-signature
+x-square-signature
+
+# Shopify (Shopify Payments events arrive as Shopify webhooks)
+X-Shopify-Hmac-Sha256 language:javascript
+X-Shopify-Hmac-Sha256 language:python
+
+# Adyen
+NotificationRequestItem eventCode language:javascript
+NotificationRequestItem eventCode language:python
+
+# Airwallex
+airwallex x-signature x-timestamp
+
+# Helcim
+helcim webhook-signature
+
+# Authorize.Net
+X-ANET-Signature
+x_MD5_Hash
+
+# Wise
+X-Signature-SHA256 wise
+transfers#state-change
+
+# Braintree
+bt_signature bt_payload language:python
+bt_signature bt_payload language:javascript

@@ -1,4 +1,4 @@
-.PHONY: install lint typecheck test test-rules check-fixtures scan-fixtures demo check
+.PHONY: install lint typecheck test test-rules check-fixtures scan-fixtures demo corpus check
 
 PY ?= python
 
@@ -8,6 +8,7 @@ install:
 lint:
 	ruff check .
 	ruff format --check .
+	shellcheck scripts/*.sh
 
 typecheck:
 	mypy
@@ -34,5 +35,9 @@ scan-fixtures:
 # Example reports from the deliberately vulnerable sample app.
 demo:
 	payscan scan tests/e2e/apps/vulnerable_shop -f json,sarif,md -o reports --fail-on none
+
+# Find public repos with webhook code, scan them, and summarize (see scripts/scan_repos.sh -h).
+corpus:
+	scripts/scan_repos.sh -w corpus
 
 check: lint typecheck test-rules test
