@@ -14,6 +14,7 @@ node_modules/
 coverage.xml
 htmlcov/
 reports/
+corpus/
 dist/
 build/
 *.egg-info/

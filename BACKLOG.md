@@ -165,7 +165,7 @@ tests/rules/<provider>/PS-WH-0{19..31}.{py,js}
 | WH-DUP-1 | 019-030 | Per-provider dedupe rules (event_id, X-Shopify-Webhook-Id, pspReference, evt_ id, webhook-id, notificationId, X-Delivery-Id), like PS-WH-007. | P1 |
 | WH-STATE-1 | 026, 027 | Fulfillment without an API lookup (Helcim transaction fetch, Authorize.Net `getTransactionDetails`). | P2 |
 | WH-OPS-1 | All | Build the vulnerable-shop app (MVP week 1) so it contains at least one bad case for every rule; add an e2e test. | P1 |
-| WH-OPS-2 | All | Run the rules against the real-world test set and record false-positive rates per rule in this file. | P1 |
+| WH-OPS-2 | All | Run the rules against the real-world test set and record false-positive rates per rule in this file. Tooling is done (`scripts/scan_repos.sh`, which fills `rules.csv`); the triage itself is still open. | P1 |
 | WH-OPS-3 | All | Rule docs generator: write `docs/rules/<ID>.md` from metadata and fixtures. | P3 |
 
 ## How to run

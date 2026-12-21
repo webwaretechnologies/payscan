@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `scripts/scan_repos.sh`: finds public repos with webhook code through GitHub code search (queries in `scripts/corpus-queries.txt`), scans them, and writes `summary.csv` and `rules.csv`. Also a `make corpus` target, tests that use a fake `gh`, and `shellcheck` in `make lint`.
 - Webhook rules PS-WH-019 to PS-WH-031 for Square, Shopify, Adyen, Airwallex, Helcim, Authorize.Net, Wise, and Braintree, plus two shared rules (timestamp never checked; re-serialized body passed to a signature check). Each rule has Python and JS/TS fixtures.
 - Checklist CL-WH v0.2.0, `checklists/webhooks-more-processors.md`, with MANUAL-WH-032 to 044.
 - Webhook rules PS-WH-001, 002, 003, 004, 005, 007, 013, 014 for Python and JS/TS, with fixtures, plus the merchant audit checklist CL-WH v0.1.0 and the rule backlog.

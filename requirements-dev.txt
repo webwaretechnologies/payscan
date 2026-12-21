@@ -1,3 +1,4 @@
 # Dev setup: editable install with test/lint tools, plus the exact Semgrep CI uses.
 -e .[dev]
 semgrep==1.190.0
+shellcheck-py==0.12.0.1
